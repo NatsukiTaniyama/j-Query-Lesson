@@ -86,14 +86,17 @@
     <script>
       $('select').change(function(){
         var selected = $(this).val();
+        
+        $('.list li').hide();
 
-        $('.list li').each(function(index, element){
-          var category = $(element).data('category-type'); // data属性と、selectのvalueを比較
-          if (selected === 'all' || selected === category) { // 一緒だったら表示、違ったら消す
-            $(element).show();  // 表示
-          } else {
-            $(element).hide();  // 非表示
-          }
+        if (selected === 'all'){
+          $('.list li').show();
+          return;
+        }
+
+        $('.list li').each(function () {
+          var category = $(this).data('category-type');
+          $(this).toggle(selected === category);
         });
       });
       // 今回やるのはフィルタリング機能です。
