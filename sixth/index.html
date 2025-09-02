@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -9,13 +10,119 @@
   <link rel="stylesheet" href="./css/style.css">
   <title>Document</title>
 </head>
+
 <body>
   <div class="wrapper" id="wrapper">
     <button type="button" class="btn search-btn" id="pokemon_search">ポケモンを探す</button>
   </div>
   <script src="../../common/js/jquery.js"></script>
   <script>
-    // 回答はここに書いてね
+    $(function () {
+      const API_POKEMON = 'https://pokeapi.co/api/v2/pokemon/';
+      const API_ITEM = 'https://pokeapi.co/api/v2/item/4';
+
+      // 「捕まえる」失敗時の画面表示
+      let failHtml =
+        `
+        <p class="text">逃げられてしまった...</p>
+        <button class="btn mt" data-js="reset">戻る</button>
+      `;
+      // 「ポケモンを探す」後の画面表示
+      let encountHtml =
+        `
+        <p class="name"></p>
+        <div>
+          <img class="img" src="" alt="">
+        </div>
+        <div>
+          <button class="btn" id="catch">捕まえる</button>
+          <button class="btn" data-js="reset">逃げる</button>
+        </div>
+      `;
+      // 「捕まえる」成功時の画面表示
+      let doneHtml =
+        `
+        <p class="name">ゲットしました</p>
+        <div>
+          <img class="img" src="" alt="">
+        </div>
+        <button class="btn" data-js="reset">戻る</button>
+      `;
+      $("search-btn").click(function () {
+        $('.wrapper').html(encountHtml);
+      });
+
+      const KANTO_MAX_ID = 151;
+      const randKantoId = () => Math.floor(Math.random() * KANTO_MAX_ID) + 1;
+
+
+      $('#wrapper').on('click', '[data-js="reset"]', function () {
+        $('#wrapper').html(
+          '<button type="button" class="btn search-btn" id="pokemon_search">ポケモンを探す</button>'
+        );
+      });
+
+
+      $('#wrapper').on('click', '#pokemon_search', function () {
+        const id = randKantoId();
+        $.ajax({
+          url: API_POKEMON + id,
+          method: 'GET'
+        }).done(function (res) {
+          $('#wrapper').html(encountHtml);
+
+
+          $.ajax({
+            url: res.species.url,
+            method: 'GET'
+          }).done(function (resname) {
+            $('#wrapper .name').text((resname.names && resname.names[0] && resname.names[0].name) || res.name);
+          });
+
+
+          if (res.sprites && res.sprites.front_default) {
+            $('#wrapper .img').attr('src', res.sprites.front_default).attr('alt', res.name);
+          }
+        });
+      });
+
+      $('#wrapper').on('click', '#catch', function () {
+        const success = Math.random() < 0.5;
+        if (!success) {
+          $('#wrapper').html(failHtml);
+          return;
+        }
+
+        $.ajax({
+          url: API_ITEM,
+          method: 'GET'
+        }).done(function (item) {
+          $('#wrapper').html(doneHtml);
+          var ballImg = item && item.sprites && item.sprites.default;
+          if (ballImg) {
+            $('#wrapper .img').attr('src', ballImg).attr('alt', item.name);
+          }
+        }).fail(function () {
+          $('#wrapper').html(doneHtml);
+        });
+      });
+    });
   </script>
 </body>
+
 </html>
+
+
+<!-- 処理の流れ
+①：「ポケモンを探す」ボタンを押したらポケモンの情報を取得する（「モンスターの取得」URLの末尾が1なので、このままだとフシギダネ）
+②：成功したらencountHtmlをwrapperに表示する
+③：「捕まえる」ボタンを押したら50%の確率で成功失敗を分岐させる
+③-1：成功時はdoneHtmlをwrapperに表示する。画像にはモンスターボールを表示させる
+③-2：失敗時はfailHtmlをwrapperに表示する。
+④：戻る、逃げるボタンを押した時
+
+'<button type="button" class="btn search-btn" id="pokemon_search">ポケモンを探す</button>'
+をwrapperに表示する。
+⑤：フシギダネではなく、ランダムでカントー地方のポケモン(1~151)を表示できるようにする
+
+また、レビュー時は下記のことについての説明もしてもらいますので、調べてください。 -->
