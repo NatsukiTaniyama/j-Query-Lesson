@@ -18,17 +18,17 @@
   <script src="../../common/js/jquery.js"></script>
   <script>
     $(function () {
-      const API_POKEMON = 'https://pokeapi.co/api/v2/pokemon/';
-      const API_ITEM = 'https://pokeapi.co/api/v2/item/4';
+      const API_POKEMON_URL = 'https://pokeapi.co/api/v2/pokemon/';
+      const API_ITEM_URL = 'https://pokeapi.co/api/v2/item/4';
 
       // 「捕まえる」失敗時の画面表示
-      let failHtml =
+      const failHtml =
         `
         <p class="text">逃げられてしまった...</p>
         <button class="btn mt" data-js="reset">戻る</button>
       `;
       // 「ポケモンを探す」後の画面表示
-      let encountHtml =
+      const encountHtml =
         `
         <p class="name"></p>
         <div>
@@ -40,7 +40,7 @@
         </div>
       `;
       // 「捕まえる」成功時の画面表示
-      let doneHtml =
+      const doneHtml =
         `
         <p class="name">ゲットしました</p>
         <div>
@@ -48,42 +48,46 @@
         </div>
         <button class="btn" data-js="reset">戻る</button>
       `;
-      $("search-btn").click(function () {
-        $('.wrapper').html(encountHtml);
-      });
 
       const KANTO_MAX_ID = 151;
       const randKantoId = () => Math.floor(Math.random() * KANTO_MAX_ID) + 1;
 
+      const SEARCH_BTN_HTML = `
+        <button type="button" class="btn search-btn" id="pokemon_search">
+          ポケモンを探す
+        </button>
+      `;
 
       $('#wrapper').on('click', '[data-js="reset"]', function () {
-        $('#wrapper').html(
-          '<button type="button" class="btn search-btn" id="pokemon_search">ポケモンを探す</button>'
-        );
+        $('#wrapper').html(SEARCH_BTN_HTML);
       });
 
+      function fetchLocalName(speciesUrl) {
+        return $.ajax({ url: speciesUrl, method: 'GET' })
+          .then(function (sp) {
+            return (sp.names && sp.names[0] && sp.names[0].name);
+          }, function () {
+            return undefined;
+          });
+      }
 
       $('#wrapper').on('click', '#pokemon_search', function () {
         const id = randKantoId();
-        $.ajax({
-          url: API_POKEMON + id,
-          method: 'GET'
-        }).done(function (res) {
-          $('#wrapper').html(encountHtml);
+        $.ajax({ url: API_POKEMON_URL + id, method: 'GET' })
+          .done(function (res) {
+            const $view = $(encountHtml);
+            if (res.sprites && res.sprites.front_default) {
+              $view.find('.img').attr('src', res.sprites.front_default)
+                .attr('alt', res.name);
+            }
+            $('#wrapper').html($view);
 
-
-          $.ajax({
-            url: res.species.url,
-            method: 'GET'
-          }).done(function (resname) {
-            $('#wrapper .name').text((resname.names && resname.names[0] && resname.names[0].name) || res.name);
+            fetchLocalName(res.species.url).then(function (jaName) {
+              if (jaName) {
+                $('#wrapper .name').text(jaName);
+              }
+            });
           });
-
-
-          if (res.sprites && res.sprites.front_default) {
-            $('#wrapper .img').attr('src', res.sprites.front_default).attr('alt', res.name);
-          }
-        });
       });
 
       $('#wrapper').on('click', '#catch', function () {
@@ -94,7 +98,7 @@
         }
 
         $.ajax({
-          url: API_ITEM,
+          url: API_ITEM_URL,
           method: 'GET'
         }).done(function (item) {
           $('#wrapper').html(doneHtml);
